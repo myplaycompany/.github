@@ -1,0 +1,35 @@
+# 플랩(myplaycompany) 조직 APM 거버넌스 정책
+# 위치: myplaycompany/.github/apm-policy.yml — org 전체 자동 적용 (github.com / GHE)
+#
+# 근거: DEV-4295 — 악성 패키지로 AI 에이전트 지시파일(.claude 등) 변조 → 개발자 셸 탈취 통로 차단.
+#       사람이 PR 리뷰에서 확인하던 핀/소스/transitive 규칙을 install·CI 시점에 기계적으로 강제한다.
+# 관련: DEV-4331(파일럿 plab-manager-api) · DEV-4340(플랩풋볼 pf-server-django) · DEV-4333 · DEV-4343
+#
+# 롤아웃: 1단계 warn(위반 가시화, 설치 통과 / exit 0) → 관측 후 2단계 block(위반 시 install 중단·CI 실패 / exit 1)
+name: "myplaycompany APM governance"
+version: "1.0.0"
+enforcement: warn
+
+dependencies:
+  # 신뢰 소스 화이트리스트 (allow 비우지 않음 → 그 외 소스 차단)
+  allow:
+    - "anthropics/**"
+    - "microsoft/**"
+    - "github/**"
+    - "myplaycompany/**"
+  # DEV-4295: branch/wildcard 핀 금지 — tag / 40자 SHA / semver 범위만 허용
+  require_pinned_constraint: true
+  # 공급망 표면 최소화: transitive 깊이 제한 (기본 50 → 5)
+  max_depth: 5
+
+mcp:
+  # 로컬 임의 정의 MCP 금지 (지시파일 변조 통로 차단)
+  self_defined: deny
+  # DEV-4295: transitive 패키지의 MCP 자동 신뢰 금지 (타이포스쿼팅/공급망 방어)
+  trust_transitive: false
+  transport:
+    allow: [stdio, streamable-http]
+
+manifest:
+  # apm.yml 내 임의 scripts 실행 금지 (코드 실행 통로 차단)
+  scripts: deny
